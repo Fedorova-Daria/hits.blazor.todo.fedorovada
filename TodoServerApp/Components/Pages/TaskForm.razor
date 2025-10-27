@@ -1,0 +1,72 @@
+﻿@page "/tasks/add"
+@page "/tasks/{Id:int}"
+
+@inject IDataService data
+@inject NavigationManager navigate
+
+@if (TaskItem != null)
+{
+    <EditForm Model="TaskItem" FormName="TaskForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <h2>Новая задача</h2>
+        <InputNumber @bind-Value="TaskItem.Id" hidden />
+        <div class="mb-3">
+            <label for="title" class="form-label">Заголовок</label>
+            <InputText id="title" @bind-Value="TaskItem.Title" class="form-control" placeholder="Что нужно сделать?" />
+            <ValidationMessage For="() => TaskItem.Title" class="text-danger mt-1" />
+        </div>
+
+        <div class="mb-3">
+            <label for="description" class="form-label">Описание</label>
+            <InputTextArea id="description" @bind-Value="TaskItem.Description" class="form-control" rows="4" placeholder="Добавьте детали..." />
+            <ValidationMessage For="() => TaskItem.Description" class="text-danger mt-1" />
+        </div>
+
+        <div class="mb-4">
+            <label for="finishDate" class="form-label">Дата окончания</label>
+            <InputDate id="finishDate" @bind-Value="TaskItem.FinishDate" class="form-control" />
+            <ValidationMessage For="() => TaskItem.FinishDate" class="text-danger mt-1" />
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-secondary" href="/">Отмена</a>
+            <button class="btn btn-primary px-4" type="submit">Сохранить</button>
+        </div>
+    </EditForm>
+}
+
+@code
+{
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    TaskItem? TaskItem { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (TaskItem == null)
+        {
+            TaskItem = new();
+            if (Id != 0)
+            {
+                var src = await data.GetTaskAsync(Id);
+                TaskItem.Id = src.Id;
+                TaskItem.Title = src.Title;
+                TaskItem.Description = src.Description;
+                TaskItem.FinishDate = src.FinishDate;
+            }
+        }
+    }
+
+    async Task ValidSubmit()
+    {
+        await data.SaveAsync(TaskItem!);
+        navigate.NavigateTo("/");
+    }
+}
